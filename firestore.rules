@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidScore(val) {
+      return val is number && val >= 0 && val <= 100;
+    }
+
+    // Deny any stray top-level access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.dailyStudyMinutes is int
+        && request.resource.data.dailyStudyMinutes >= 10
+        && request.resource.data.dailyStudyMinutes <= 600;
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.dailyStudyMinutes is int
+        && request.resource.data.dailyStudyMinutes >= 10
+        && request.resource.data.dailyStudyMinutes <= 600;
+      allow delete: if false;
+
+      match /resumes/{resumeId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.fileName is string
+          && isValidScore(request.resource.data.readinessScore);
+        allow delete: if isOwner(uid);
+      }
+
+      match /studyPlans/{planId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.durationDays in [30, 60, 90]
+          && request.resource.data.tasks is list;
+        allow delete: if isOwner(uid);
+      }
+
+      match /focusSessions/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.actualMinutes is int
+          && request.resource.data.actualMinutes >= 0
+          && request.resource.data.actualMinutes <= 480;
+        allow delete: if isOwner(uid);
+      }
+
+      match /assessments/{assessmentId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && isValidScore(request.resource.data.scorePercentage);
+        allow delete: if isOwner(uid);
+      }
+
+      match /careerProgress/{progressId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && isValidScore(request.resource.data.readinessScore);
+        allow delete: if false;
+      }
+    }
+  }
+}
