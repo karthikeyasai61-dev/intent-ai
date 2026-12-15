@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase & environment secrets
+.env
+functions/.env
+functions/.secret.local
+functions/node_modules/
+android/app/google-services.json

@@ -57,16 +57,22 @@ class CareerRepository {
     // 1. Extract text locally from PDF
     final extractedText = ResumePdfExtractor.extractText(fileBytes);
 
-    // 2. Upload PDF to Firebase Storage under users/{uid}/resumes/
-    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final storageRef = _storage.ref().child(
-          'users/${profile.uid}/resumes/${DateTime.now().millisecondsSinceEpoch}_$safeName',
-        );
-    await storageRef.putData(
-      fileBytes,
-      SettableMetadata(contentType: 'application/pdf'),
-    );
-    final storageUrl = await storageRef.getDownloadURL();
+    // 2. Upload PDF to Firebase Storage under users/{uid}/resumes/.
+    // If Storage is not provisioned (e.g. Spark plan), proceed with text-only persistence.
+    var storageUrl = 'local://extracted-only';
+    try {
+      final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final storageRef = _storage.ref().child(
+            'users/${profile.uid}/resumes/${DateTime.now().millisecondsSinceEpoch}_$safeName',
+          );
+      await storageRef.putData(
+        fileBytes,
+        SettableMetadata(contentType: 'application/pdf'),
+      );
+      storageUrl = await storageRef.getDownloadURL();
+    } on FirebaseException {
+      storageUrl = 'local://extracted-only';
+    }
 
     // 3. Call AI proxy: Résumé analysis
     final resumeAi = await _ai.analyzeResume(

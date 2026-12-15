@@ -149,82 +149,94 @@ class FocusScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Mode Selector
-          Row(
-            children: [
-              Expanded(
-                child: ChoiceChip(
-                  label: const Text('Pomodoro 25m'),
-                  selected: timer.mode == FocusMode.pomodoro,
-                  onSelected: timer.phase == FocusTimerPhase.idle
-                      ? (_) => controller.selectMode(FocusMode.pomodoro)
-                      : null,
-                ),
+          // Mode Selector (responsive 48dp touch targets, no overflow on small screens)
+          SegmentedButton<FocusMode>(
+            showSelectedIcon: false,
+            segments: [
+              const ButtonSegment<FocusMode>(
+                value: FocusMode.pomodoro,
+                label: Text('25m'),
+                icon: Icon(Icons.bolt_rounded, size: 16),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: ChoiceChip(
-                  label: const Text('Deep 50m'),
-                  selected: timer.mode == FocusMode.deepWork,
-                  onSelected: timer.phase == FocusTimerPhase.idle
-                      ? (_) => controller.selectMode(FocusMode.deepWork)
-                      : null,
-                ),
+              const ButtonSegment<FocusMode>(
+                value: FocusMode.deepWork,
+                label: Text('50m'),
+                icon: Icon(Icons.psychology_outlined, size: 16),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: ChoiceChip(
-                  label: Text(
-                    timer.mode == FocusMode.custom
-                        ? 'Custom ${timer.plannedMinutes}m'
-                        : 'Custom',
-                  ),
-                  selected: timer.mode == FocusMode.custom,
-                  onSelected: timer.phase == FocusTimerPhase.idle
-                      ? (_) => _pickCustomMinutes(
-                            context,
-                            ref,
-                            timer.plannedMinutes,
-                          )
-                      : null,
+              ButtonSegment<FocusMode>(
+                value: FocusMode.custom,
+                label: Text(
+                  timer.mode == FocusMode.custom
+                      ? '${timer.plannedMinutes}m'
+                      : 'Custom',
                 ),
+                icon: const Icon(Icons.tune_rounded, size: 16),
               ),
             ],
+            selected: {timer.mode},
+            onSelectionChanged: timer.phase == FocusTimerPhase.idle
+                ? (selected) {
+                    final mode = selected.first;
+                    if (mode == FocusMode.custom) {
+                      _pickCustomMinutes(
+                        context,
+                        ref,
+                        timer.plannedMinutes,
+                      );
+                    } else {
+                      controller.selectMode(mode);
+                    }
+                  }
+                : null,
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // Large Progress Ring
-          Center(
-            child: SizedBox(
-              width: 248,
-              height: 248,
-              child: CustomPaint(
-                painter: _FocusRingPainter(
-                  progress: timer.phase == FocusTimerPhase.complete
-                      ? 1.0
-                      : timer.progress,
-                  activeColor: ringColor,
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      StatusBadge(label: phaseLabel, color: ringColor),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        _formatClock(timer.remainingSeconds),
-                        style: AppTextStyles.timer,
+          // Responsive Large Progress Ring with smooth 200ms interpolation
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final ringSize =
+                  (constraints.maxWidth * 0.68).clamp(200.0, 260.0);
+              final targetProgress = timer.phase == FocusTimerPhase.complete
+                  ? 1.0
+                  : timer.progress;
+              return Center(
+                child: SizedBox(
+                  width: ringSize,
+                  height: ringSize,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: targetProgress),
+                    duration: const Duration(milliseconds: 220),
+                    builder: (context, animatedProgress, child) {
+                      return CustomPaint(
+                        painter: _FocusRingPainter(
+                          progress: animatedProgress,
+                          activeColor: ringColor,
+                        ),
+                        child: child,
+                      );
+                    },
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          StatusBadge(label: phaseLabel, color: ringColor),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            _formatClock(timer.remainingSeconds),
+                            style: AppTextStyles.timer,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            '${timer.plannedMinutes} min target',
+                            style: AppTextStyles.bodyMuted,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        '${timer.plannedMinutes} min target',
-                        style: AppTextStyles.bodyMuted,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.lg),
 

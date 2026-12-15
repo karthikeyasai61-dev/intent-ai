@@ -27,6 +27,10 @@ Future<FirebaseBootstrapResult> bootstrapFirebase() async {
     'USE_FIREBASE_EMULATOR',
     defaultValue: false,
   );
+  const useFunctionsEmulator = bool.fromEnvironment(
+    'USE_FUNCTIONS_EMULATOR',
+    defaultValue: false,
+  );
   const emulatorHost = String.fromEnvironment(
     'EMULATOR_HOST',
     defaultValue: '10.0.2.2',
@@ -39,6 +43,8 @@ Future<FirebaseBootstrapResult> bootstrapFirebase() async {
       await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
       FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
       await FirebaseStorage.instance.useStorageEmulator(emulatorHost, 9199);
+      FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
+    } else if (useFunctionsEmulator) {
       FirebaseFunctions.instance.useFunctionsEmulator(emulatorHost, 5001);
     }
 

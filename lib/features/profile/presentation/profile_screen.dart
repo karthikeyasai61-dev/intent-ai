@@ -4,6 +4,7 @@ import 'package:regain_ai/core/theme/app_tokens.dart';
 import 'package:regain_ai/core/widgets/app_card.dart';
 import 'package:regain_ai/core/widgets/state_views.dart';
 import 'package:regain_ai/features/auth/presentation/auth_controller.dart';
+import 'package:regain_ai/features/auth/presentation/onboarding_screen.dart';
 import 'package:regain_ai/features/career/presentation/career_controller.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -18,6 +19,15 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Profile'),
         actions: [
+          IconButton(
+            tooltip: 'Edit profile',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const OnboardingScreen(isEditing: true),
+              ),
+            ),
+            icon: const Icon(Icons.edit_outlined),
+          ),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => ref.read(authControllerProvider.notifier).signOut(),

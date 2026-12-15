@@ -6,7 +6,9 @@ import 'package:regain_ai/features/auth/domain/student_profile.dart';
 import 'package:regain_ai/features/auth/presentation/auth_controller.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.isEditing = false});
+
+  final bool isEditing;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -100,7 +102,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       onboardingComplete: true,
     );
 
-    await ref.read(authControllerProvider.notifier).saveOnboarding(profile);
+    final ok = await ref.read(authControllerProvider.notifier).saveOnboarding(profile);
+    if (ok && mounted && widget.isEditing) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
