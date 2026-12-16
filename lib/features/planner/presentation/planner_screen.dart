@@ -11,6 +11,8 @@ import 'package:regain_ai/features/planner/domain/study_plan.dart';
 import 'package:regain_ai/features/planner/presentation/planner_controller.dart';
 import 'package:regain_ai/features/planner/presentation/quiz_screen.dart';
 
+enum _TaskFilter { all, pending, remedial }
+
 class PlannerScreen extends ConsumerStatefulWidget {
   const PlannerScreen({super.key});
 
@@ -20,6 +22,7 @@ class PlannerScreen extends ConsumerStatefulWidget {
 
 class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   int _selectedDuration = 60;
+  _TaskFilter _filter = _TaskFilter.all;
 
   Future<void> _generate() async {
     final ok = await ref
@@ -47,7 +50,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           if (planAsync.value != null)
             TextButton.icon(
               onPressed: actionState.isLoading ? null : _generate,
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 17),
               label: const Text('Regenerate'),
             ),
         ],
@@ -73,6 +76,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                       actionState.hasError ? actionState.error.toString() : null,
                 );
               }
+
+              final filteredTasks = switch (_filter) {
+                _TaskFilter.all => plan.tasks,
+                _TaskFilter.pending =>
+                  plan.tasks.where((t) => !t.isCompleted).toList(),
+                _TaskFilter.remedial =>
+                  plan.tasks.where((t) => t.isRemedial).toList(),
+              };
 
               return ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -117,7 +128,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                             value: plan.tasks.isEmpty
                                 ? 0
                                 : plan.completedCount / plan.tasks.length,
-                            minHeight: 7,
+                            minHeight: 6,
                             backgroundColor: AppColors.surfaceElevated,
                           ),
                         ),
@@ -133,7 +144,37 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  ...plan.tasks.map(
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: Text('All (${plan.tasks.length})'),
+                          selected: _filter == _TaskFilter.all,
+                          onSelected: (_) =>
+                              setState(() => _filter = _TaskFilter.all),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        ChoiceChip(
+                          label: const Text('Pending'),
+                          selected: _filter == _TaskFilter.pending,
+                          onSelected: (_) =>
+                              setState(() => _filter = _TaskFilter.pending),
+                        ),
+                        if (plan.remedialCount > 0) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          ChoiceChip(
+                            label: Text('Remedial (${plan.remedialCount})'),
+                            selected: _filter == _TaskFilter.remedial,
+                            onSelected: (_) =>
+                                setState(() => _filter = _TaskFilter.remedial),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ...filteredTasks.map(
                     (task) => Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                       child: _TaskCard(
@@ -198,59 +239,52 @@ class _EmptyPlannerView extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Generate AI Study Roadmap',
-                  style: AppTextStyles.headline,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  hasResumeAnalysis
-                      ? 'Built directly from your skill gaps and daily study budget.'
-                      : 'Tip: Upload your résumé in Career first for skill-gap targeted tasks, or generate a role-based plan now.',
-                  style: AppTextStyles.bodyMuted,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                const Text('Roadmap Duration', style: AppTextStyles.label),
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  children: [30, 60, 90]
-                      .map(
-                        (d) => ChoiceChip(
-                          label: Text('$d days'),
-                          selected: selectedDuration == d,
-                          onSelected: (_) => onSelectDuration(d),
-                        ),
-                      )
-                      .toList(),
-                ),
-                if (errorText != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    errorText!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 13),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: onGenerate,
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                    label: Text('Generate $selectedDuration-Day Roadmap'),
-                  ),
-                ),
-              ],
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Generate AI Study Roadmap',
+              style: AppTextStyles.headline,
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              hasResumeAnalysis
+                  ? 'Built directly from your skill gaps and daily study budget.'
+                  : 'Tip: Upload your résumé in Career first for skill-gap targeted tasks, or generate a role-based plan now.',
+              style: AppTextStyles.bodyMuted,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('DURATION', style: AppTextStyles.label),
+            const SizedBox(height: AppSpacing.xs),
+            SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 30, label: Text('30 Days')),
+                ButtonSegment(value: 60, label: Text('60 Days')),
+                ButtonSegment(value: 90, label: Text('90 Days')),
+              ],
+              selected: {selectedDuration},
+              onSelectionChanged: (s) => onSelectDuration(s.first),
+            ),
+            if (errorText != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                errorText!,
+                style: const TextStyle(color: AppColors.error, fontSize: 13),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onGenerate,
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text('Generate $selectedDuration-Day Roadmap'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -272,53 +306,59 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.sm + 2),
       borderColor: task.isRemedial
-          ? AppColors.warning.withValues(alpha: 0.5)
-          : AppColors.border,
+          ? AppColors.warning.withValues(alpha: 0.45)
+          : AppColors.borderSubtle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Checkbox(
-                value: task.isCompleted,
-                onChanged: (_) => onToggle(),
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: Checkbox(
+                  value: task.isCompleted,
+                  onChanged: (_) => onToggle(),
+                ),
               ),
+              const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: 4,
+                    Row(
                       children: [
-                        StatusBadge(
-                          label: 'Day ${task.dayNumber}',
-                          color: AppColors.info,
+                        Text(
+                          'DAY ${task.dayNumber} • ${task.topic.toUpperCase()}',
+                          style: AppTextStyles.label,
                         ),
-                        StatusBadge(
-                          label: task.topic,
-                          color: AppColors.accent,
-                        ),
+                        const Spacer(),
                         if (task.isRemedial)
                           const StatusBadge(
                             label: 'Remedial',
                             color: AppColors.warning,
-                          ),
-                        if (task.quizPassed == false)
+                          )
+                        else if (task.quizPassed == false)
                           const StatusBadge(
-                            label: 'Needs review',
+                            label: 'Review',
                             color: AppColors.error,
-                          ),
-                        if (task.quizPassed == true)
+                          )
+                        else if (task.quizPassed == true)
                           const StatusBadge(
-                            label: 'Quiz passed',
+                            label: 'Passed',
                             color: AppColors.success,
+                          )
+                        else
+                          Text(
+                            '${task.estimatedMinutes}m',
+                            style: AppTextStyles.label,
                           ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 4),
                     Text(
                       task.title,
                       style: AppTextStyles.title.copyWith(
@@ -330,15 +370,12 @@ class _TaskCard extends StatelessWidget {
                             : AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(task.description, style: AppTextStyles.bodyMuted),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 3),
                     Text(
-                      '${task.estimatedMinutes} min • ${task.resourceUrlOrQuery}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
+                      task.description,
+                      style: AppTextStyles.bodyMuted,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -348,20 +385,37 @@ class _TaskCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
+              const SizedBox(width: 36),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onStartFocus,
-                  icon: const Icon(Icons.timer_outlined, size: 17),
-                  label: const Text('Focus'),
+                child: Text(
+                  task.resourceTitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: onTakeQuiz,
-                  icon: const Icon(Icons.quiz_outlined, size: 17),
-                  label: const Text('Quiz'),
+              TextButton.icon(
+                onPressed: onStartFocus,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
+                icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                label: const Text('Focus'),
+              ),
+              const SizedBox(width: 4),
+              FilledButton.tonalIcon(
+                onPressed: onTakeQuiz,
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                icon: const Icon(Icons.quiz_outlined, size: 15),
+                label: const Text('Quiz'),
               ),
             ],
           ),

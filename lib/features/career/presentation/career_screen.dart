@@ -158,40 +158,36 @@ class _CareerContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Readiness Score', style: AppTextStyles.title),
-                  StatusBadge(
-                    label: '${score.round()} / 100',
-                    color: score >= 70
-                        ? AppColors.success
-                        : score >= 45
-                            ? AppColors.warning
-                            : AppColors.error,
+                  ScoreRing(score: score, size: 74),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Readiness Score', style: AppTextStyles.title),
+                        const SizedBox(height: 4),
+                        const Text(
+                          SkillGapAnalysis.defaultDisclaimer,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        if (resume != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            resume!.fileName,
+                            style: AppTextStyles.bodyMuted,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.xs),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                child: LinearProgressIndicator(
-                  value: (score / 100).clamp(0.0, 1.0),
-                  minHeight: 8,
-                  backgroundColor: AppColors.surfaceElevated,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              const Text(
-                SkillGapAnalysis.defaultDisclaimer,
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              ),
-              if (resume != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'File: ${resume!.fileName}',
-                  style: AppTextStyles.bodyMuted,
-                ),
-              ],
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
@@ -212,14 +208,14 @@ class _CareerContent extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.lg),
         if (extracted.isNotEmpty) ...[
+          const SectionHeader(title: 'Skills Profile'),
+          const SizedBox(height: AppSpacing.xs),
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Extracted Skills', style: AppTextStyles.title),
-                const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: AppSpacing.xs,
                   runSpacing: AppSpacing.xs,
@@ -234,10 +230,7 @@ class _CareerContent extends StatelessWidget {
                 ),
                 if (matched.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.md),
-                  const Text(
-                    'Matched for Target Role',
-                    style: AppTextStyles.label,
-                  ),
+                  const Text('MATCHED FOR TARGET ROLE', style: AppTextStyles.label),
                   const SizedBox(height: AppSpacing.xs),
                   Wrap(
                     spacing: AppSpacing.xs,
@@ -256,60 +249,66 @@ class _CareerContent extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
         ],
-        if (missing.isNotEmpty)
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Skill Gaps', style: AppTextStyles.title),
-                const SizedBox(height: AppSpacing.sm),
-                ...missing.map(
-                  (gap) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
-                        borderRadius: BorderRadius.circular(AppRadii.md),
-                        border: Border.all(color: AppColors.borderSubtle),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        if (missing.isNotEmpty) ...[
+          const SectionHeader(title: 'Skill Gaps'),
+          const SizedBox(height: AppSpacing.xs),
+          ...missing.map(
+            (gap) {
+              final priorityColor = gap.priority == SkillGapPriority.high
+                  ? AppColors.error
+                  : gap.priority == SkillGapPriority.medium
+                      ? AppColors.warning
+                      : AppColors.info;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.sm + 2),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 3,
+                          decoration: BoxDecoration(
+                            color: priorityColor,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  gap.skill,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      gap.skill,
+                                      style: AppTextStyles.title,
+                                    ),
                                   ),
-                                ),
+                                  StatusBadge(
+                                    label: gap.priority.name.toUpperCase(),
+                                    color: priorityColor,
+                                  ),
+                                ],
                               ),
-                              StatusBadge(
-                                label: gap.priority.name.toUpperCase(),
-                                color: gap.priority == SkillGapPriority.high
-                                    ? AppColors.error
-                                    : gap.priority == SkillGapPriority.medium
-                                        ? AppColors.warning
-                                        : AppColors.info,
-                              ),
+                              const SizedBox(height: 4),
+                              Text(gap.reason, style: AppTextStyles.bodyMuted),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(gap.reason, style: AppTextStyles.bodyMuted),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
+        ],
         const SizedBox(height: AppSpacing.xl),
       ],
     );

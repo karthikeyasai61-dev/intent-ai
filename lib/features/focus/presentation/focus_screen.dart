@@ -81,7 +81,7 @@ class FocusScreen extends ConsumerWidget {
     };
 
     final ringColor = switch (timer.phase) {
-      FocusTimerPhase.idle => AppColors.border,
+      FocusTimerPhase.idle => AppColors.textMuted,
       FocusTimerPhase.running => AppColors.accent,
       FocusTimerPhase.paused => AppColors.warning,
       FocusTimerPhase.complete => AppColors.success,
@@ -92,7 +92,7 @@ class FocusScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          // Linked Task selector
+          // Linked Task Pill
           AppCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -100,17 +100,23 @@ class FocusScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.task_alt_rounded,
-                  color: AppColors.accent,
-                  size: 20,
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: timer.linkedTask != null
+                        ? AppColors.accent
+                        : AppColors.textMuted,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Linked Task', style: AppTextStyles.label),
+                      const Text('LINKED TASK', style: AppTextStyles.label),
+                      const SizedBox(height: 2),
                       Text(
                         timer.linkedTask?.title ?? 'Free Focus (no task linked)',
                         style: AppTextStyles.body,
@@ -125,7 +131,10 @@ class FocusScreen extends ConsumerWidget {
                     timer.phase == FocusTimerPhase.idle)
                   PopupMenuButton<StudyTask?>(
                     tooltip: 'Select planner task',
-                    icon: const Icon(Icons.swap_horiz_rounded),
+                    icon: const Icon(
+                      Icons.unfold_more_rounded,
+                      color: AppColors.textSecondary,
+                    ),
                     onSelected: controller.bindTask,
                     itemBuilder: (_) => [
                       const PopupMenuItem<StudyTask?>(
@@ -149,7 +158,7 @@ class FocusScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Mode Selector (responsive 48dp touch targets, no overflow on small screens)
+          // Mode Selector
           SegmentedButton<FocusMode>(
             showSelectedIcon: false,
             segments: [
@@ -189,13 +198,13 @@ class FocusScreen extends ConsumerWidget {
                   }
                 : null,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
 
-          // Responsive Large Progress Ring with smooth 200ms interpolation
+          // Responsive Dial Progress Ring with subtle tick marks
           LayoutBuilder(
             builder: (context, constraints) {
               final ringSize =
-                  (constraints.maxWidth * 0.68).clamp(200.0, 260.0);
+                  (constraints.maxWidth * 0.68).clamp(210.0, 264.0);
               final targetProgress = timer.phase == FocusTimerPhase.complete
                   ? 1.0
                   : timer.progress;
@@ -211,6 +220,7 @@ class FocusScreen extends ConsumerWidget {
                         painter: _FocusRingPainter(
                           progress: animatedProgress,
                           activeColor: ringColor,
+                          isActive: timer.phase == FocusTimerPhase.running,
                         ),
                         child: child,
                       );
@@ -227,7 +237,7 @@ class FocusScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: AppSpacing.xxs),
                           Text(
-                            '${timer.plannedMinutes} min target',
+                            '${timer.plannedMinutes} min session',
                             style: AppTextStyles.bodyMuted,
                           ),
                         ],
@@ -238,7 +248,7 @@ class FocusScreen extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
 
           if (timer.errorMessage != null) ...[
             AppCard(
@@ -256,7 +266,7 @@ class FocusScreen extends ConsumerWidget {
             FilledButton.icon(
               onPressed: controller.start,
               icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Start Focus Session'),
+              label: const Text('Start Focus'),
             )
           else if (timer.phase == FocusTimerPhase.running)
             Row(
@@ -273,7 +283,7 @@ class FocusScreen extends ConsumerWidget {
                   child: FilledButton.icon(
                     onPressed: controller.completeNow,
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Finish'),
+                    label: const Text('Complete'),
                   ),
                 ),
               ],
@@ -331,8 +341,8 @@ class FocusScreen extends ConsumerWidget {
             ),
 
           const SizedBox(height: AppSpacing.xl),
-          const Text('Session History & Analytics', style: AppTextStyles.title),
-          const SizedBox(height: AppSpacing.sm),
+          const SectionHeader(title: 'History & Analytics'),
+          const SizedBox(height: AppSpacing.xs),
 
           sessionsAsync.when(
             loading: () => const AppLoadingView(message: 'Loading history...'),
@@ -344,7 +354,7 @@ class FocusScreen extends ConsumerWidget {
               if (sessions.isEmpty) {
                 return const AppCard(
                   child: Text(
-                    'No focus sessions recorded yet. Complete a session to see your analytics.',
+                    'No focus sessions recorded yet. Complete a session to track your deep-work minutes.',
                     style: AppTextStyles.bodyMuted,
                   ),
                 );
@@ -355,54 +365,75 @@ class FocusScreen extends ConsumerWidget {
               );
               return Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Total Focus', style: AppTextStyles.label),
-                              const SizedBox(height: 4),
-                              Text('$totalMins min', style: AppTextStyles.headline),
-                            ],
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                      horizontal: AppSpacing.sm,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  '$totalMins m',
+                                  style: AppTextStyles.headline,
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'TOTAL FOCUS',
+                                  style: AppTextStyles.label,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Sessions', style: AppTextStyles.label),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${sessions.length}',
-                                style: AppTextStyles.headline,
-                              ),
-                            ],
+                          const VerticalDivider(),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${sessions.length}',
+                                  style: AppTextStyles.headline,
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'SESSIONS',
+                                  style: AppTextStyles.label,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  ...sessions.take(10).map(
-                        (s) => Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                          child: AppCard(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0;
+                            i < math.min(sessions.length, 8);
+                            i++) ...[
+                          if (i > 0) const Divider(),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm + 2,
+                            ),
                             child: Row(
                               children: [
                                 Icon(
-                                  s.status == FocusSessionStatus.completed
+                                  sessions[i].status ==
+                                          FocusSessionStatus.completed
                                       ? Icons.check_circle_rounded
                                       : Icons.timelapse_rounded,
-                                  color: s.status == FocusSessionStatus.completed
+                                  color: sessions[i].status ==
+                                          FocusSessionStatus.completed
                                       ? AppColors.success
                                       : AppColors.warning,
-                                  size: 20,
+                                  size: 18,
                                 ),
                                 const SizedBox(width: AppSpacing.sm),
                                 Expanded(
@@ -411,27 +442,32 @@ class FocusScreen extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        s.taskTitle ?? 'Free Focus',
+                                        sessions[i].taskTitle ?? 'Free Focus',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
+                                          fontSize: 14,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       Text(
-                                        DateFormat('MMM d, h:mm a')
-                                            .format(s.completedAt),
+                                        DateFormat('MMM d • h:mm a')
+                                            .format(sessions[i].completedAt),
                                         style: AppTextStyles.bodyMuted,
                                       ),
                                     ],
                                   ),
                                 ),
-                                StatusBadge(label: '${s.actualMinutes} min'),
+                                StatusBadge(
+                                  label: '${sessions[i].actualMinutes}m',
+                                ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               );
             },
@@ -447,36 +483,65 @@ class _FocusRingPainter extends CustomPainter {
   _FocusRingPainter({
     required this.progress,
     required this.activeColor,
+    required this.isActive,
   });
 
   final double progress;
   final Color activeColor;
+  final bool isActive;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width / 2) - 10;
+    final radius = (size.width / 2) - 14;
     const strokeWidth = 10.0;
 
-    final trackPaint = Paint()
-      ..color = AppColors.surfaceElevated
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
+    // Subtle 60-tick dial ring outside the main track
+    final tickPaint = Paint()
+      ..color = AppColors.borderSubtle
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
 
-    final activePaint = Paint()
-      ..color = activeColor
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = strokeWidth;
+    for (var i = 0; i < 60; i++) {
+      final angle = (i / 60) * 2 * math.pi - math.pi / 2;
+      final isMajor = i % 5 == 0;
+      final inner = radius + 8;
+      final outer = radius + (isMajor ? 14 : 11);
+      canvas.drawLine(
+        Offset(
+          center.dx + inner * math.cos(angle),
+          center.dy + inner * math.sin(angle),
+        ),
+        Offset(
+          center.dx + outer * math.cos(angle),
+          center.dy + outer * math.sin(angle),
+        ),
+        tickPaint,
+      );
+    }
 
-    canvas.drawCircle(center, radius, trackPaint);
-    if (progress > 0) {
+    // Track
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = AppColors.surfaceElevated
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth,
+    );
+
+    // Active progress arc
+    if (progress > 0 || isActive) {
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
         -math.pi / 2,
-        2 * math.pi * progress,
+        2 * math.pi * (progress > 0 ? progress : 0.015),
         false,
-        activePaint,
+        Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = strokeWidth,
       );
     }
   }
@@ -484,6 +549,7 @@ class _FocusRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FocusRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
-        oldDelegate.activeColor != activeColor;
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.isActive != isActive;
   }
 }

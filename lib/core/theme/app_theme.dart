@@ -5,11 +5,11 @@ import 'package:regain_ai/core/theme/app_tokens.dart';
 ThemeData buildAppTheme() {
   const colorScheme = ColorScheme.dark(
     primary: AppColors.accent,
-    onPrimary: Color(0xFF042F22),
+    onPrimary: Color(0xFF032219),
     primaryContainer: AppColors.accentMuted,
     onPrimaryContainer: AppColors.textPrimary,
     secondary: AppColors.accent,
-    onSecondary: Color(0xFF042F22),
+    onSecondary: Color(0xFF032219),
     surface: AppColors.surface,
     onSurface: AppColors.textPrimary,
     onSurfaceVariant: AppColors.textSecondary,
@@ -30,6 +30,7 @@ ThemeData buildAppTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      titleSpacing: AppSpacing.md,
       titleTextStyle: AppTextStyles.headline,
     ),
     cardTheme: CardThemeData(
@@ -38,21 +39,21 @@ ThemeData buildAppTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        side: const BorderSide(color: AppColors.border, width: 1),
+        side: const BorderSide(color: AppColors.borderSubtle, width: 1),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surfaceElevated,
-      hintStyle: const TextStyle(color: AppColors.textMuted),
-      labelStyle: const TextStyle(color: AppColors.textSecondary),
+      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm + 2,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.md),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: const BorderSide(color: AppColors.borderSubtle),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.md),
@@ -79,7 +80,7 @@ ThemeData buildAppTheme() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -90,10 +91,35 @@ ThemeData buildAppTheme() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.accentSubtle;
+          }
+          return AppColors.surface;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.accent;
+          }
+          return AppColors.textSecondary;
+        }),
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: AppColors.border),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.md),
+          ),
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
+      height: 68,
       backgroundColor: AppColors.surface,
       indicatorColor: AppColors.accentSubtle,
       surfaceTintColor: Colors.transparent,
@@ -101,34 +127,34 @@ ThemeData buildAppTheme() {
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return const IconThemeData(color: AppColors.accent, size: 24);
+          return const IconThemeData(color: AppColors.accent, size: 22);
         }
-        return const IconThemeData(color: AppColors.textSecondary, size: 22);
+        return const IconThemeData(color: AppColors.textMuted, size: 22);
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
           return const TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: FontWeight.w600,
             color: AppColors.accent,
           );
         }
         return const TextStyle(
-          fontSize: 12,
+          fontSize: 11.5,
           fontWeight: FontWeight.w500,
-          color: AppColors.textSecondary,
+          color: AppColors.textMuted,
         );
       }),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surfaceElevated,
       selectedColor: AppColors.accentSubtle,
-      side: const BorderSide(color: AppColors.border),
+      side: const BorderSide(color: AppColors.borderSubtle),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       labelStyle: const TextStyle(
-        fontSize: 13,
+        fontSize: 12.5,
         color: AppColors.textPrimary,
       ),
     ),
