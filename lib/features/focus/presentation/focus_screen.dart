@@ -6,6 +6,8 @@ import 'package:regain_ai/core/theme/app_tokens.dart';
 import 'package:regain_ai/core/widgets/app_card.dart';
 import 'package:regain_ai/core/widgets/state_views.dart';
 import 'package:regain_ai/features/focus/domain/focus_session.dart';
+import 'package:regain_ai/features/focus/presentation/app_limits_controller.dart';
+import 'package:regain_ai/features/focus/presentation/app_limits_screen.dart';
 import 'package:regain_ai/features/focus/presentation/focus_controller.dart';
 import 'package:regain_ai/features/planner/domain/study_plan.dart';
 import 'package:regain_ai/features/planner/presentation/planner_controller.dart';
@@ -72,6 +74,7 @@ class FocusScreen extends ConsumerWidget {
     final controller = ref.read(focusControllerProvider.notifier);
     final sessionsAsync = ref.watch(focusSessionsProvider);
     final plan = ref.watch(activeStudyPlanProvider).value;
+    final limitsState = ref.watch(appLimitsControllerProvider);
 
     final phaseLabel = switch (timer.phase) {
       FocusTimerPhase.idle => 'READY',
@@ -88,7 +91,24 @@ class FocusScreen extends ConsumerWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Focus')),
+      appBar: AppBar(
+        title: const Text('Focus'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AppLimitsScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.shield_outlined, size: 18),
+            label: Text(
+              limitsState.activeRulesCount > 0
+                  ? 'Shield (${limitsState.activeRulesCount})'
+                  : 'App Limits',
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [

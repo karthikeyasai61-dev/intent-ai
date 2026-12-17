@@ -1,0 +1,17 @@
+{
+  "name": "regain-ai-proxy",
+  "version": "1.0.0",
+  "description": "Free-tier Render HTTPS AI proxy for Regain AI (verifies Firebase ID tokens, calls Gemini)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.0"
+  }
+}

@@ -5,6 +5,7 @@ import 'package:regain_ai/features/auth/presentation/auth_controller.dart';
 import 'package:regain_ai/features/career/presentation/career_controller.dart';
 import 'package:regain_ai/features/focus/data/focus_repository.dart';
 import 'package:regain_ai/features/focus/domain/focus_session.dart';
+import 'package:regain_ai/features/focus/presentation/app_limits_controller.dart';
 import 'package:regain_ai/features/planner/domain/study_plan.dart';
 import 'package:regain_ai/features/planner/presentation/planner_controller.dart';
 
@@ -122,6 +123,11 @@ class FocusController extends Notifier<FocusTimerState> {
       startedAt: state.startedAt ?? DateTime.now(),
       clearError: true,
     );
+    unawaited(
+      ref.read(appLimitsControllerProvider.notifier).syncNativeConfig(
+            focusActive: true,
+          ),
+    );
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
@@ -129,6 +135,11 @@ class FocusController extends Notifier<FocusTimerState> {
     if (state.phase != FocusTimerPhase.running) return;
     _ticker?.cancel();
     state = state.copyWith(phase: FocusTimerPhase.paused);
+    unawaited(
+      ref.read(appLimitsControllerProvider.notifier).syncNativeConfig(
+            focusActive: false,
+          ),
+    );
   }
 
   void _onTick() {
@@ -138,6 +149,11 @@ class FocusController extends Notifier<FocusTimerState> {
       state = state.copyWith(
         phase: FocusTimerPhase.complete,
         remainingSeconds: 0,
+      );
+      unawaited(
+        ref.read(appLimitsControllerProvider.notifier).syncNativeConfig(
+              focusActive: false,
+            ),
       );
       unawaited(
         _persistSession(
@@ -158,6 +174,11 @@ class FocusController extends Notifier<FocusTimerState> {
     state = state.copyWith(
       phase: FocusTimerPhase.complete,
       remainingSeconds: 0,
+    );
+    unawaited(
+      ref.read(appLimitsControllerProvider.notifier).syncNativeConfig(
+            focusActive: false,
+          ),
     );
     await _persistSession(
       status: FocusSessionStatus.completed,

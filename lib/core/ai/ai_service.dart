@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
 import 'package:regain_ai/core/ai/ai_validators.dart';
 import 'package:regain_ai/features/career/domain/skill_gap_analysis.dart';
 import 'package:regain_ai/features/planner/domain/quiz_models.dart';
@@ -12,14 +15,77 @@ class AiServiceException implements Exception {
   String toString() => message;
 }
 
-/// Client for the Firebase Cloud Functions AI proxy.
+/// Client for the AI backend proxy.
+/// Supports either a free-tier Render HTTPS proxy (`--dart-define=AI_PROXY_URL=...`)
+/// or Firebase Cloud Functions when `AI_PROXY_URL` is empty.
 /// Validates every AI JSON response against `docs/ai_schemas.md`, retries once
 /// on invalid output, and never saves or returns unvalidated data.
 class AiService {
-  AiService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+  AiService({
+    FirebaseFunctions? functions,
+    FirebaseAuth? auth,
+    http.Client? httpClient,
+    String? proxyBaseUrl,
+  })  : _functions = functions ?? FirebaseFunctions.instance,
+        _auth = auth ?? FirebaseAuth.instance,
+        _http = httpClient ?? http.Client(),
+        _proxyBaseUrl = proxyBaseUrl ??
+            const String.fromEnvironment('AI_PROXY_URL', defaultValue: '');
 
   final FirebaseFunctions _functions;
+  final FirebaseAuth _auth;
+  final http.Client _http;
+  final String _proxyBaseUrl;
+
+  Future<Map<String, dynamic>> _invokeRaw(
+    String functionName,
+    Map<String, dynamic> payload,
+  ) async {
+    if (_proxyBaseUrl.isNotEmpty) {
+      final user = _auth.currentUser;
+      if (user == null) {
+        throw AiServiceException('Sign in is required for AI features.');
+      }
+      final idToken = await user.getIdToken();
+      final base = _proxyBaseUrl.endsWith('/')
+          ? _proxyBaseUrl.substring(0, _proxyBaseUrl.length - 1)
+          : _proxyBaseUrl;
+      final uri = Uri.parse('$base/$functionName');
+      final response = await _http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 60));
+
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final msg = (decoded is Map && decoded['error'] != null)
+            ? decoded['error'].toString()
+            : 'HTTP ${response.statusCode}';
+        if (response.statusCode == 401 || response.statusCode == 503) {
+          throw AiServiceException(msg);
+        }
+        throw AiValidationException(msg);
+      }
+      if (decoded is! Map) {
+        throw AiValidationException('AI response was not a JSON object');
+      }
+      return Map<String, dynamic>.from(decoded);
+    }
+
+    final callable = _functions.httpsCallable(functionName);
+    final result = await callable.call<dynamic>(payload);
+    final data = result.data;
+    if (data is! Map) {
+      throw AiValidationException('AI response was not a JSON object');
+    }
+    return Map<String, dynamic>.from(data);
+  }
 
   Future<T> _callAndValidate<T>({
     required String functionName,
@@ -29,13 +95,8 @@ class AiService {
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        final callable = _functions.httpsCallable(functionName);
-        final result = await callable.call<dynamic>(payload);
-        final data = result.data;
-        if (data is! Map) {
-          throw AiValidationException('AI response was not a JSON object');
-        }
-        return validator(Map<String, dynamic>.from(data));
+        final data = await _invokeRaw(functionName, payload);
+        return validator(data);
       } on FirebaseFunctionsException catch (e) {
         if (e.code == 'failed-precondition' || e.code == 'unauthenticated') {
           throw AiServiceException(
@@ -43,6 +104,8 @@ class AiService {
           );
         }
         lastError = e;
+      } on AiServiceException {
+        rethrow;
       } on AiValidationException catch (e) {
         lastError = e;
       } catch (e) {
